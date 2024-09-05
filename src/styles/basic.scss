@@ -43,6 +43,11 @@ svg {
   display: inline-block;
 }
 
+iframe {
+  border: none;
+  outline: none;
+}
+
 @font-face {
   font-family: DINAlternate-Bold;
   src: url('/fonts/DIN-Alternate-Bold.ttf');
