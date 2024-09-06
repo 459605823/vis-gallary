@@ -41,7 +41,6 @@ export default defineConfig({
       types: [],
       directoryAsNamespace: true,
       collapseSamePrefixes: true,
-      globalNamespaces: ['charts'],
       dts: 'src/components.d.ts',
       resolvers: [
         AntDesignVueResolver({
