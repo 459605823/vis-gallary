@@ -8,17 +8,15 @@
 import {useTemplateRef} from 'vue';
 
 const iframeRef = useTemplateRef('iframeRef');
-
+const ready = ref(false);
 onMounted(() => {
   if (!iframeRef.value)
     return;
-  const iframeWindow = iframeRef.value.contentWindow;
   window.addEventListener('message', (event) => {
-    console.log(event.data);
+    if (event.data === 'mounted') {
+      ready.value = true;
+    }
   });
-  setTimeout(() => {
-    iframeWindow?.postMessage({alert: '肺部'}, '*');
-  }, 10000);
 });
 </script>
 
