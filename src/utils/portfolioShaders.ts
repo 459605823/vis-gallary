@@ -56,6 +56,8 @@ export const galleryPostFragment = /* glsl */ `
   void main() {
     vec2 uv = vUv;
     for (int i = 0; i < 5; i++) {
+      if (ripples[i].w <= 0.0) continue;
+
       vec2 offset = (vUv - ripples[i].xy) * viewport;
       float distance = length(offset);
       float age = ripples[i].z;

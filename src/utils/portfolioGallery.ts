@@ -186,7 +186,7 @@ export async function createPortfolioGallery(
       });
 
       ripples.forEach((ripple) => {
-        ripple.z = Math.min(1, ripple.z + frame.time);
+        ripple.z = frame.distortion ? Math.min(1, ripple.z + frame.time) : 1;
         ripple.w = frame.distortion && frame.selected < 0 ? Math.max(0, 1 - ripple.z * 2) : 0;
       });
       post.customPass.uniforms.chromaticShift.value = Math.min(Math.abs(frame.velocity) * 0.00035, 0.013);

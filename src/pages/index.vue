@@ -2,14 +2,14 @@
   <main
     ref="galleryPage"
     class="portfolio"
-    :class="{'has-webgl': webglReady, 'is-browsing': phase === 'browsing'}"
+    :class="{'has-webgl': webglReady, 'is-browsing': phase === 'browsing', 'motion-disabled': !motionEnabled}"
     @keydown="handleKeys"
   >
     <div id="portfolio-webgl" ref="canvasHost" class="canvas-host" aria-hidden="true" />
 
     <header class="gallery-header" :inert="phase !== 'browsing'">
       <label class="motion-switch">
-        <input v-model="reducedMotion" type="checkbox">
+        <input v-model="motionEnabled" type="checkbox" role="switch">
         <span class="switch-track" aria-hidden="true" />
         动效
       </label>
@@ -36,7 +36,7 @@
         class="cover-card"
         type="button"
         :tabindex="index === currentIndex ? 0 : -1"
-        :aria-label="`播放 ${project.title} · ${project.scene}`"
+        :aria-label="`播放 ${project.scene} · ${project.category}`"
         @click="openProject(index, $event)"
       >
         <img :src="mediaUrl('cover', project.cover)" alt="" draggable="false">
@@ -46,12 +46,9 @@
 
     <div class="project-caption" :inert="phase !== 'browsing'" aria-live="polite">
       <p class="project-category">
-        {{ currentProject.category }} · {{ currentProject.scene }}
+        {{ currentProject.category }}
       </p>
-      <h2>{{ currentProject.title }}</h2>
-      <p class="project-duration">
-        演示视频 <span>{{ currentProject.duration }}</span>
-      </p>
+      <h2>{{ currentProject.scene }}</h2>
     </div>
 
     <footer class="gallery-footer" :inert="phase !== 'browsing'">
@@ -78,14 +75,14 @@
       class="project-detail"
       role="dialog"
       aria-modal="true"
-      :aria-label="`播放 ${activeProject.title} · ${activeProject.scene}`"
+      :aria-label="`播放 ${activeProject.scene} · ${activeProject.category}`"
       @click.self="closeProject"
     >
       <div v-if="phase === 'playing'" class="video-frame" :class="{'has-video': videoVisible}" @click.self="closeProject">
         <video
           ref="videoPlayer"
           :src="mediaUrl(activeProject.webVideo ? 'video/web' : 'video', activeProject.video)"
-          :aria-label="`${activeProject.title} · ${activeProject.scene}`"
+          :aria-label="`${activeProject.scene} · ${activeProject.category}`"
 
           controls controlslist="nofullscreen" muted playsinline
           @loadedmetadata="sizeVideo"
@@ -97,7 +94,7 @@
         </p>
       </div>
       <button v-if="phase === 'playing'" ref="returnButton" class="return-button" type="button" @click="closeProject">
-        <span class="return-arrow" aria-hidden="true">←</span> 返回作品
+        <span class="return-arrow" aria-hidden="true">←</span>
       </button>
     </section>
   </main>
@@ -111,63 +108,51 @@ import type {GalleryLayout} from '@/utils/portfolioGallery';
 
 interface Project {
   id: string;
-  title: string;
   scene: string;
   category: '数字安全' | '三维可视化';
   cover: string;
   video: string;
   webVideo?: boolean;
-  duration: string;
 }
 const projects: Project[] = [
   {
     id: 'global-security',
-    title: '360 全网数字安全大脑',
     scene: '全球态势',
     category: '数字安全',
     cover: '城市安全大脑1.png',
     video: '360全网数字安全大脑1.mp4',
     webVideo: true,
-    duration: '0:29',
   },
   {
     id: 'layered-security',
-    title: '360 全网数字安全大脑',
     scene: '分层场景',
     category: '数字安全',
     cover: '城市安全大脑2.png',
     video: '360全网数字安全大脑2.mp4',
     webVideo: true,
-    duration: '0:31',
   },
   {
     id: 'city-security',
-    title: '360 城市数字安全中心',
     scene: '区域态势',
     category: '数字安全',
     cover: '城市安全中心.png',
     video: '360城市数字安全中心.mp4',
     webVideo: true,
-    duration: '0:37',
   },
   {
     id: 'competition',
-    title: '360 实网攻防竞技场',
     scene: '赛事态势',
     category: '数字安全',
     cover: '实网攻防.png',
     video: '360实网攻防竞技场.mp4',
     webVideo: true,
-    duration: '0:18',
   },
   {
     id: 'gansu',
-    title: '甘肃项目',
     scene: '三维人体',
     category: '三维可视化',
     cover: '甘肃.png',
     video: '甘肃.mp4',
-    duration: '0:27',
   },
 ];
 type Phase = 'browsing' | 'playing' | 'closing';
@@ -181,7 +166,8 @@ const returnButton = useTemplateRef<HTMLButtonElement>('returnButton');
 const phase = ref<Phase>('browsing');
 const currentIndex = ref(0);
 const selectedIndex = ref(-1);
-const reducedMotion = ref(false);
+const motionEnabled = ref(true);
+const ripplesEnabled = computed(() => import.meta.env.VITE_ENABLE_RIPPLES === 'true' && motionEnabled.value);
 const webglReady = ref(false);
 const dragging = ref(false);
 const videoFailed = ref(false);
@@ -199,7 +185,6 @@ let renderer: Awaited<ReturnType<typeof import('@/utils/portfolioGallery')['crea
 let transition: gsap.core.Timeline | undefined;
 let resizeObserver: ResizeObserver | undefined;
 let removeTick: (() => void) | undefined;
-let motionQuery: MediaQueryList | undefined;
 let focusedCover: HTMLButtonElement | null = null;
 let pointer: {id: number; startY: number; lastY: number} | undefined;
 let ignoreClickUntil = 0;
@@ -264,7 +249,7 @@ function draw(elapsedMs: number) {
   const browsing = phase.value === 'browsing';
   const traveling = browsing && Math.abs(scroll.target - scroll.current) > 0.05;
   if (traveling) {
-    if (reducedMotion.value) {
+    if (!motionEnabled.value) {
       scroll.current = scroll.last = scroll.target;
       scroll.delta = 0;
     } else {
@@ -317,13 +302,13 @@ function draw(elapsedMs: number) {
 
   if (renderer) {
     const renderTime = Math.min(elapsedMs, 50) / 1000;
-    const velocity = browsing && !reducedMotion.value ? Math.max(-55, Math.min(55, scroll.delta * 2)) : 0;
+    const velocity = browsing && motionEnabled.value ? Math.max(-55, Math.min(55, scroll.delta * 2)) : 0;
     if (!renderer.draw({
       scroll: scroll.current,
       velocity,
       selected,
       ...motion,
-      distortion: !reducedMotion.value,
+      distortion: motionEnabled.value,
       time: renderTime,
     })) {
       stopRenderer();
@@ -350,8 +335,8 @@ function movePointer(event: PointerEvent) {
   if (phase.value !== 'browsing' || !layout)
     return;
 
-  if (!reducedMotion.value && event.pointerType === 'mouse') {
-    renderer?.ripple(event.clientX, event.clientY, gsap.ticker.time);
+  if (ripplesEnabled.value && renderer && event.pointerType === 'mouse') {
+    renderer.ripple(event.clientX, event.clientY, gsap.ticker.time);
     dirty = true;
   }
 
@@ -416,7 +401,7 @@ function openProject(index: number, event: MouseEvent) {
 
   void playProject();
 
-  if (reducedMotion.value) {
+  if (!motionEnabled.value) {
     Object.assign(motion, {progress: 1, otherOpacity: 0, edgeMask: 0});
     return;
   }
@@ -475,7 +460,7 @@ function closeProject() {
   transition = undefined;
   dirty = true;
 
-  if (reducedMotion.value) {
+  if (!motionEnabled.value) {
     finishClosing();
     return;
   }
@@ -498,11 +483,7 @@ function finishClosing() {
   });
 }
 
-function syncMotionPreference() {
-  reducedMotion.value = Boolean(motionQuery?.matches);
-}
-
-watch(reducedMotion, () => {
+watch(motionEnabled, () => {
   dirty = true;
 });
 
@@ -513,16 +494,13 @@ onMounted(async () => {
   mounted = true;
   const host = canvasHost.value;
   coverButtons = Array.from(stage.value.querySelectorAll('.cover-card'));
-  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  syncMotionPreference();
-  motionQuery.addEventListener('change', syncMotionPreference);
   measure();
   resizeObserver = new ResizeObserver(measure);
   resizeObserver.observe(galleryPage.value);
 
   const tick = (time: number, elapsedMs: number) => {
     // A ripple needs redraws after the pointer stops, while the distortion fades out.
-    if (renderer?.hasRipples(time))
+    if (ripplesEnabled.value && renderer?.hasRipples(time))
       dirty = true;
     draw(elapsedMs);
   };
@@ -558,7 +536,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   mounted = false;
   resizeObserver?.disconnect();
-  motionQuery?.removeEventListener('change', syncMotionPreference);
   removeTick?.();
   transition?.kill();
   videoPlayer.value?.pause();
@@ -862,7 +839,7 @@ onBeforeUnmount(() => {
 }
 
 .project-caption h2 {
-  margin-block: 0.7rem 0.55rem;
+  margin-top: 0.7rem;
   font-size: clamp(1.23rem, 2.2vw, 2.35rem);
   font-weight: 720;
   letter-spacing: -0.045em;
@@ -870,7 +847,6 @@ onBeforeUnmount(() => {
   text-wrap: balance;
 }
 
-.project-duration,
 .browse-hint {
   display: flex;
   align-items: center;
@@ -879,7 +855,6 @@ onBeforeUnmount(() => {
   font-size: 0.76rem;
 }
 
-.project-duration span,
 .gallery-position {
   font-family: DINAlternate-Bold, sans-serif;
   letter-spacing: 0.08em;
@@ -1004,6 +979,7 @@ onBeforeUnmount(() => {
   gap: 0.58rem;
   padding-inline: 0.8rem;
   font-size: 0.82rem;
+  backdrop-filter: blur(10px);
 }
 
 .return-arrow {
@@ -1052,7 +1028,7 @@ onBeforeUnmount(() => {
   }
 
   .project-caption h2 {
-    margin-block: 0.27rem 0.32rem;
+    margin-top: 0.27rem;
     font-size: 1.12rem;
   }
 
@@ -1071,9 +1047,9 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .portfolio * {
-    transition-duration: 0s !important;
-  }
+.motion-disabled *,
+.motion-disabled *::before,
+.motion-disabled *::after {
+  transition: none;
 }
 </style>
