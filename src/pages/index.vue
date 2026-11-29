@@ -8,6 +8,15 @@
     <div id="portfolio-webgl" ref="canvasHost" class="canvas-host" aria-hidden="true" />
 
     <header class="gallery-header" :inert="phase !== 'browsing'">
+      <a
+        class="github-link"
+        href="https://github.com/459605823"
+        target="_blank"
+        rel="noopener"
+        aria-label="访问 459605823 的 GitHub 主页（在新标签页打开）"
+      >
+        <SvgIcon icon-name="brands-github" />
+      </a>
       <label class="motion-switch">
         <input v-model="motionEnabled" type="checkbox" role="switch">
         <span class="switch-track" aria-hidden="true" />
@@ -709,6 +718,16 @@ onBeforeUnmount(() => {
   top: var(--gutter);
 }
 
+.github-link {
+  font-size: 1.25rem;
+  pointer-events: auto;
+}
+
+.github-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
 .gallery-footer {
   bottom: var(--gutter);
 }
@@ -892,6 +911,7 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
+.github-link,
 .gallery-navigation button,
 .return-button {
   display: inline-grid;
@@ -906,6 +926,7 @@ onBeforeUnmount(() => {
   place-items: center;
 }
 
+.github-link:hover,
 .gallery-navigation button:hover,
 .return-button:hover {
   border-color: var(--accent);
